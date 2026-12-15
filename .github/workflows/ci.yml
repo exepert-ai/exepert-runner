@@ -90,14 +90,16 @@ jobs:
           "$py" -c '
           import gymnasium as gym
           import exepert_runner
-          env = gym.make(exepert_runner.ENV_ID, seed=42)
+          env = gym.make(exepert_runner.ENV_ID, seed=42, render_mode="rgb_array")
           observation, info = env.reset(seed=42)
           for _ in range(120):
               observation, reward, terminated, truncated, info = env.step(0)
               if terminated or truncated:
                   break
+          frame = env.render()
           env.close()
-          print(info["state_digest"], info["tick"])
+          assert frame.shape == (360, 640, 3) and frame.dtype.name == "uint8", frame.shape
+          print(info["state_digest"], info["tick"], frame.shape)
           '
 
   dco:
@@ -114,12 +116,18 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           set -euo pipefail
           shopt -s nocasematch
           missing=0
           for commit in $(git rev-list --no-merges "${BASE_SHA}..${HEAD_SHA}"); do
             email=$(git show -s --format=%ae "$commit")
+            # Dependabot cannot sign off. Skip only its own commits in its own pull requests.
+            if [[ "$PR_AUTHOR" == "dependabot[bot]" && "$email" == "49699333+dependabot[bot]@users.noreply.github.com" ]]; then
+              echo "${commit} is a Dependabot commit; no sign-off needed."
+              continue
+            fi
             signoffs=$(git show -s --format='%(trailers:key=Signed-off-by,valueonly)' "$commit")
             if [[ -z "${signoffs//[[:space:]]/}" ]]; then
               echo "::error::${commit} has no Signed-off-by line. Commit with 'git commit -s'."
