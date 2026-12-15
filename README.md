@@ -1,6 +1,15 @@
 # exepert-runner
 
+[![CI](https://github.com/exepert-ai/exepert-runner/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/exepert-ai/exepert-runner/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.11 | 3.12 | 3.13](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](python/pyproject.toml)
+
 Gymnasium environments over EXEPERT's deterministic research Runner.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/exepert-ai/exepert-runner/main/docs/media/runner.gif" width="640" alt="The Runner game: a blue player jumps over orange obstacles and collects lime pickups while the ground scrolls. A caption reads: Scripted policy: jump when the obstacle is near. Not a trained agent.">
+</p>
+<p align="center"><sub>A scripted policy on seed 21, not a trained agent. <a href="#watch-an-agent-play">Its code is below.</a></sub></p>
 
 The same seed and the same actions give the same states, rewards and state
 digests on every machine and every operating system. Every episode can be
@@ -23,6 +32,9 @@ pip install "exepert-runner[train]"   # plus stable-baselines3 for the PPO examp
 You also need [Node.js](https://nodejs.org) 20 or newer on `PATH`. Nothing
 else: no npm install, no build step. To use a specific `node`, set
 `EXEPERT_NODE` or pass `node=` to the environment.
+
+To save videos with `gymnasium.wrappers.RecordVideo`, also
+`pip install moviepy`.
 
 ## Quick start
 
@@ -57,10 +69,89 @@ collects pickups while the speed slowly rises.
 | Termination | collision with an obstacle |
 | Truncation | `max_episode_steps` (default and maximum 10,800 steps, three simulated minutes) |
 | `info` | `state_digest`, `score`, `distance`, `tick`, `transition`, `snapshot` |
+| Render modes | `"rgb_array"` and `"ansi"`, at `render_fps` 60 |
 
 All game state is integers, and the only randomness is a seeded generator whose
 state is part of every snapshot. `state_digest` is an FNV-1a 64 hash of the
 canonical state, so two runs agree exactly when their digests agree.
+
+## Watch an agent play
+
+Pass `render_mode="rgb_array"` and `env.render()` returns each step as a
+picture, so Gymnasium's own `RecordVideo` wrapper can save episodes as video.
+This is the scripted policy from the GIF at the top. It is not trained: it
+jumps whenever the next obstacle is less than 45 pixels ahead.
+
+```python
+import gymnasium as gym
+import exepert_runner
+
+env = gym.make("exepert/Runner-v1", render_mode="rgb_array")
+env = gym.wrappers.RecordVideo(env, "videos")  # needs: pip install moviepy
+observation, info = env.reset(seed=21)
+for _ in range(600):
+    obstacle_ahead = observation[3]  # (obstacle x - player x) / 320
+    action = 1 if 0 < obstacle_ahead < 0.14 else 0
+    observation, reward, terminated, truncated, info = env.step(action)
+    if terminated or truncated:
+        break
+env.close()  # writes videos/rl-video-episode-0.mp4
+```
+
+| `render_mode` | `env.render()` returns |
+|---|---|
+| `"rgb_array"` | a `(360, 640, 3)` `uint8` frame. `render_scale=1` gives 320 × 180, `3` gives 960 × 540 |
+| `"ansi"` | 27 lines of text: `@` the player, `#` the obstacle, `o` the pickup, `=` the ground |
+
+Frames are drawn with numpy from the step's snapshot, so the same seed and
+actions give byte-identical frames too. `print(env.render())` in `"ansi"`
+mode, mid-jump on seed 21:
+
+```text
+tick 106  score 35  pickups 0
+
+
+
+
+
+
+
+             @@@@
+             @@@@
+             @@@@
+             @@@@
+             @@@@
+
+
+
+                                 ooo
+                                 ooo
+
+
+
+                ######
+                ######
+                ######
+                ######
+                ######
+================================================================================
+```
+
+`exepert_runner.render_rgb(snapshot)` and `render_ansi(snapshot)` draw any
+snapshot without a worker, including the ones in a recorded trajectory:
+
+```python
+import json
+from exepert_runner import render_rgb
+
+with open("runs/ppo-seed-42/trajectory.jsonl", encoding="utf-8") as file:
+    records = [json.loads(line) for line in file]
+frames = [
+    render_rgb(record["result"]["snapshot"], collision=record["result"]["terminated"])
+    for record in records
+    if record["kind"] == "trajectory-step"
+]
+```
 
 ## Reproducible runs
 
@@ -87,10 +178,9 @@ npm run conformance -- --trajectory ../runs/ppo-seed-42/trajectory*.jsonl
 
 ## How it works
 
-```
-Python (gymnasium.Env)  --JSON lines on stdin-->   node worker.mjs
-                        <--JSON lines on stdout--  (Runner kernel)
-```
+<p align="center">
+  <img src="https://raw.githubusercontent.com/exepert-ai/exepert-runner/main/docs/media/how-it-works.svg" width="100%" alt="Python's ExepertRunnerEnv sends JSON lines on stdin to the bundled Node.js worker and reads JSON lines back on stdout. The worker runs the deterministic kernel, which returns a snapshot and a state digest. With trajectory_path set, every step is written to trajectory.jsonl, and npm run conformance replays it through the kernel and checks each digest.">
+</p>
 
 Each request is one line, `{"id", "method", "params", "protocolVersion"}`, and
 each response is one line, `{"id", "ok", "result" | "error", "protocolVersion"}`.
@@ -109,7 +199,9 @@ runtime/                    TypeScript: the Runner kernel, the worker and its te
   scripts/conformance.ts    kernel = browser adapter = worker = replay, over 10 seeds
   build.mjs                 bundles the worker into python/src/exepert_runner/_worker/worker.mjs
 python/                     the exepert-runner package (Gymnasium environment) and its tests
+  src/exepert_runner/rendering.py   rgb_array and ansi frames, drawn with numpy
 examples/train_ppo.py       PPO with stable-baselines3
+scripts/readme_media.py     regenerates the images in docs/media
 ```
 
 `runtime/src/world/` is a second, independent kernel (a voxel world with an
@@ -134,6 +226,21 @@ uv run pytest
 
 The bundled worker is committed so that `pip install` from a git checkout works
 without Node tooling. CI rebuilds it and fails if the committed file differs.
+
+The README images come from the environment itself. After a change to the
+renderer, regenerate them (this needs Pillow, which the package does not):
+
+```bash
+uv run --project python --with "pillow>=11" python scripts/readme_media.py
+```
+
+### Releases
+
+Pushing a tag `v<version>` that matches `python/src/exepert_runner/__init__.py`
+runs [`release.yml`](.github/workflows/release.yml). It builds the wheel and
+sdist with uv, checks them, publishes them to PyPI through trusted publishing
+(the `pypi` environment, no API token), and creates a GitHub Release with both
+files.
 
 ## Contributing
 
