@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="420" viewBox="0 0 1000 420" role="img" aria-labelledby="title">
+  <title id="title">Python calls a bundled Node.js worker over JSON lines on stdin and stdout; the worker runs the deterministic kernel. Recorded trajectories replay through the kernel to check every state digest.</title>
+  <defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8b949e"/></marker></defs>
+  <rect width="1000" height="420" rx="16" fill="#0d1117" stroke="#30363d"/>
+  <text x="32" y="44" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#e6edf3" text-anchor="start">How exepert-runner works</text>
+  <rect x="32" y="76" width="240" height="150" rx="10" fill="#161b22" stroke="#55b9ff" stroke-width="1.5"/>
+  <rect x="32" y="76" width="6" height="150" rx="3" fill="#55b9ff"/>
+  <text x="54" y="108" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#e6edf3" text-anchor="start">Python</text>
+  <text x="54" y="136" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="start">gymnasium.Env</text>
+  <text x="54" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="start">ExepertRunnerEnv</text>
+  <text x="54" y="180" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">reset · step · render</text>
+  <rect x="380" y="76" width="240" height="150" rx="10" fill="#161b22" stroke="#c8f000" stroke-width="1.5"/>
+  <rect x="380" y="76" width="6" height="150" rx="3" fill="#c8f000"/>
+  <text x="402" y="108" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#e6edf3" text-anchor="start">Node.js worker</text>
+  <text x="402" y="136" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#e6edf3" text-anchor="start">_worker/worker.mjs</text>
+  <text x="402" y="158" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">bundled inside the wheel</text>
+  <text x="402" y="180" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">local only, no network</text>
+  <rect x="728" y="76" width="240" height="150" rx="10" fill="#161b22" stroke="#ff9e4a" stroke-width="1.5"/>
+  <rect x="728" y="76" width="6" height="150" rx="3" fill="#ff9e4a"/>
+  <text x="750" y="108" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#e6edf3" text-anchor="start">Deterministic kernel</text>
+  <text x="750" y="136" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">integer state</text>
+  <text x="750" y="158" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">seeded RNG in every snapshot</text>
+  <text x="750" y="180" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#8b949e" text-anchor="start">fixed 60 Hz step</text>
+  <line x1="280" y1="132" x2="370" y2="132" stroke="#8b949e" stroke-width="1.5" marker-end="url(#head)"/>
+  <text x="326" y="122" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">JSON line, stdin</text>
+  <line x1="372" y1="180" x2="282" y2="180" stroke="#8b949e" stroke-width="1.5" marker-end="url(#head)"/>
+  <text x="326" y="202" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">JSON line, stdout</text>
+  <line x1="628" y1="132" x2="718" y2="132" stroke="#8b949e" stroke-width="1.5" marker-end="url(#head)"/>
+  <text x="674" y="122" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">reset · step</text>
+  <line x1="720" y1="180" x2="630" y2="180" stroke="#8b949e" stroke-width="1.5" marker-end="url(#head)"/>
+  <text x="674" y="202" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="middle">snapshot + digest</text>
+  <line x1="152" y1="232" x2="152" y2="296" stroke="#8b949e" stroke-width="1.5" marker-end="url(#head)"/>
+  <text x="162" y="278" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">trajectory_path=</text>
+  <rect x="32" y="300" width="240" height="76" rx="10" fill="#161b22" stroke="#30363d"/>
+  <text x="54" y="332" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="start">trajectory.jsonl</text>
+  <text x="54" y="356" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">every step and its state digest</text>
+  <line x1="280" y1="338" x2="370" y2="338" stroke="#8b949e" stroke-width="1.5" marker-end="url(#head)"/>
+  <rect x="380" y="300" width="588" height="76" rx="10" fill="#161b22" stroke="#30363d"/>
+  <text x="402" y="332" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="400" fill="#e6edf3" text-anchor="start">npm run conformance -- --trajectory ...</text>
+  <text x="402" y="356" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b949e" text-anchor="start">replays every step through the kernel and checks each digest</text>
+</svg>
