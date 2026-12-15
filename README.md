@@ -1,15 +1,22 @@
-# exepert-runner
+<p align="center">
+  <img src="https://raw.githubusercontent.com/exepert-ai/exepert-runner/main/docs/media/banner.svg" width="100%" alt="exepert-runner: same seed, same actions, same state digests. A pixel runner jumps an obstacle on a neon ground line.">
+</p>
 
-[![CI](https://github.com/exepert-ai/exepert-runner/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/exepert-ai/exepert-runner/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Python 3.11 | 3.12 | 3.13](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](python/pyproject.toml)
+<p align="center">
+  Gymnasium environments over EXEPERT's deterministic research Runner.
+</p>
 
-Gymnasium environments over EXEPERT's deterministic research Runner.
+<p align="center">
+  <a href="https://github.com/exepert-ai/exepert-runner/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/exepert-ai/exepert-runner/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=0b0c10&color=c8f000"></a>
+  <a href="https://pypi.org/project/exepert-runner/"><img alt="PyPI" src="https://img.shields.io/pypi/v/exepert-runner?style=for-the-badge&labelColor=0b0c10&color=c8f000"></a>
+  <a href="python/pyproject.toml"><img alt="Python 3.11 | 3.12 | 3.13" src="https://img.shields.io/badge/PYTHON-3.11%20%7C%203.12%20%7C%203.13-2de2e6?style=for-the-badge&labelColor=0b0c10"></a>
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/LICENSE-MIT-2de2e6?style=for-the-badge&labelColor=0b0c10"></a>
+</p>
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/exepert-ai/exepert-runner/main/docs/media/runner.gif" width="640" alt="The Runner game: a blue player jumps over orange obstacles and collects lime pickups while the ground scrolls. A caption reads: Scripted policy: jump when the obstacle is near. Not a trained agent.">
 </p>
-<p align="center"><sub>A scripted policy on seed 21, not a trained agent. <a href="#watch-an-agent-play">Its code is below.</a></sub></p>
+<p align="center"><sub>A scripted policy on seed 21, not a trained agent. <a href="#-watch-an-agent-play">Its code is below.</a></sub></p>
 
 The same seed and the same actions give the same states, rewards and state
 digests on every machine and every operating system. Every episode can be
@@ -22,7 +29,7 @@ The simulation is written in TypeScript (`runtime/`). The Python package
 so the environment you train against in Python is the same code that runs in
 a browser.
 
-## Install
+## `// install`
 
 ```bash
 pip install exepert-runner            # the environment
@@ -36,7 +43,7 @@ else: no npm install, no build step. To use a specific `node`, set
 To save videos with `gymnasium.wrappers.RecordVideo`, also
 `pip install moviepy`.
 
-## Quick start
+## `// quick start`
 
 ```python
 import gymnasium as gym
@@ -56,7 +63,7 @@ env.close()
 `exepert_runner.ExepertRunnerEnv` is the same environment without `gym.make`.
 It also accepts `trajectory_path=` to record every episode.
 
-## The Runner environment
+## `// the runner environment`
 
 A side-scrolling runner at a fixed 60 Hz. The player jumps over obstacles and
 collects pickups while the speed slowly rises.
@@ -75,7 +82,7 @@ All game state is integers, and the only randomness is a seeded generator whose
 state is part of every snapshot. `state_digest` is an FNV-1a 64 hash of the
 canonical state, so two runs agree exactly when their digests agree.
 
-## Watch an agent play
+## `// watch an agent play`
 
 Pass `render_mode="rgb_array"` and `env.render()` returns each step as a
 picture, so Gymnasium's own `RecordVideo` wrapper can save episodes as video.
@@ -153,7 +160,7 @@ frames = [
 ]
 ```
 
-## Reproducible runs
+## `// reproducible runs`
 
 [`examples/train_ppo.py`](examples/train_ppo.py) trains PPO and writes a run
 folder with the configuration, per-episode metrics, the trajectories, the model
@@ -176,7 +183,7 @@ npm ci
 npm run conformance -- --trajectory ../runs/ppo-seed-42/trajectory*.jsonl
 ```
 
-## How it works
+## `// how it works`
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/exepert-ai/exepert-runner/main/docs/media/how-it-works.svg" width="100%" alt="Python's ExepertRunnerEnv sends JSON lines on stdin to the bundled Node.js worker and reads JSON lines back on stdout. The worker runs the deterministic kernel, which returns a snapshot and a state digest. With trajectory_path set, every step is written to trajectory.jsonl, and npm run conformance replays it through the kernel and checks each digest.">
@@ -190,7 +197,7 @@ starts a new one and restores the last snapshot before the next step.
 
 The worker runs locally. It opens no network connections and uploads nothing.
 
-## Repository layout
+## `// repository layout`
 
 ```
 runtime/                    TypeScript: the Runner kernel, the worker and its tests
@@ -207,7 +214,7 @@ scripts/readme_media.py     regenerates the images in docs/media
 `runtime/src/world/` is a second, independent kernel (a voxel world with an
 embodied agent). It is not exposed through Gymnasium yet.
 
-## Development
+## `// development`
 
 ```bash
 # runtime
@@ -242,7 +249,7 @@ sdist with uv, checks them, publishes them to PyPI through trusted publishing
 (the `pypi` environment, no API token), and creates a GitHub Release with both
 files.
 
-## Contributing
+## `// contributing`
 
 Contributions are welcome: new environments, baselines, benchmark results and
 bug reports. Every environment must stay deterministic and pass the
@@ -255,6 +262,6 @@ Sign off every commit (`git commit -s`) to certify the
 [Developer Certificate of Origin](https://developercertificate.org/). CI checks
 it on every pull request.
 
-## License
+## `// license`
 
 [MIT](LICENSE) © EXEPERTLABS
