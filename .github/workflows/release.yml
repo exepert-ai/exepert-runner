@@ -1,0 +1,133 @@
+# Publishes exepert-runner to PyPI when a tag v<version> is pushed, then
+# creates a GitHub Release with the same files.
+#
+# PyPI trusts this workflow through trusted publishing (OpenID Connect), so no
+# API token is stored anywhere. The publisher on PyPI must name:
+#   owner exepert-ai, repository exepert-runner, workflow release.yml,
+#   environment pypi
+#
+# GitHub-hosted runners only. Never point a job of this public repository at a
+# self-hosted runner.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the wheel and sdist
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: python
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No dependency caches in a release job, so nothing cached elsewhere can
+      # reach the published files.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: false
+      - name: The tag matches the package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/exepert_runner/__init__.py)
+          if [ "v${version}" != "${TAG}" ]; then
+            echo "::error::Tag ${TAG} does not match __version__ ${version} in python/src/exepert_runner/__init__.py."
+            exit 1
+          fi
+      - run: uv sync --locked --extra test
+      - run: uv run --locked --extra test pytest -q
+      - name: Build the wheel and sdist
+        run: uv build --out-dir dist
+      - name: The wheel works from a clean virtual environment
+        run: |
+          venv="$RUNNER_TEMP/wheel-venv"
+          uv venv "$venv"
+          uv pip install --python "$venv" dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$venv/bin/python" -c '
+          import gymnasium as gym
+          import exepert_runner
+          env = gym.make(exepert_runner.ENV_ID, seed=42, render_mode="rgb_array")
+          env.reset(seed=42)
+          observation, reward, terminated, truncated, info = env.step(1)
+          frame = env.render()
+          env.close()
+          assert frame.shape == (360, 640, 3) and frame.dtype.name == "uint8", frame.shape
+          print(exepert_runner.__version__, info["state_digest"])
+          '
+      - name: Checksums
+        working-directory: python/dist
+        run: sha256sum * | tee SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: python/dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  pypi:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/exepert-runner/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - name: Keep only the wheel and sdist for PyPI
+        run: rm dist/SHA256SUMS
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  github-release:
+    name: GitHub Release
+    needs: pypi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          flags=()
+          if [[ "$TAG" =~ (a|b|rc)[0-9]+$ ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$TAG" dist/* \
+            --repo "$REPOSITORY" \
+            --verify-tag \
+            --title "exepert-runner ${TAG#v}" \
+            --generate-notes \
+            "${flags[@]}"

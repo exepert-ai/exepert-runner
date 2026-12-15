@@ -1,0 +1,34 @@
+# Weekly version updates, one grouped pull request per ecosystem. The cooldown
+# waits until a release is two weeks old before proposing it; security updates
+# are not delayed.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /python
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      python:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /runtime
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      runtime:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      actions:
+        patterns: ["*"]
