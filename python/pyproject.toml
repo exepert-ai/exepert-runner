@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "exepert-runner"
+dynamic = ["version"]
+description = "Gymnasium environments over EXEPERT's deterministic research Runner"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "EXEPERTLABS" }]
+keywords = ["gymnasium", "reinforcement-learning", "environment", "deterministic", "reproducibility"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "gymnasium>=1.0,<2",
+  "numpy>=2,<3",
+]
+
+[project.optional-dependencies]
+train = ["stable-baselines3>=2.6,<3"]
+test = ["pytest>=8,<9"]
+
+[project.urls]
+Homepage = "https://github.com/exepert-ai/exepert-runner"
+Source = "https://github.com/exepert-ai/exepert-runner"
+Issues = "https://github.com/exepert-ai/exepert-runner/issues"
+
+[tool.hatch.version]
+path = "src/exepert_runner/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/exepert_runner"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/exepert_runner", "tests", "README.md", "LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
