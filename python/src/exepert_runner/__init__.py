@@ -8,6 +8,7 @@ from .environment import (
     WorkerUnavailable,
     resolve_node,
 )
+from .rendering import render_ansi, render_rgb
 
 __all__ = [
     "ENV_ID",
@@ -16,6 +17,8 @@ __all__ = [
     "NodeUnavailable",
     "WorkerProtocolError",
     "WorkerUnavailable",
+    "render_ansi",
+    "render_rgb",
     "resolve_node",
 ]
 __version__ = "0.4.0a1"

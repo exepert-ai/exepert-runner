@@ -13,6 +13,8 @@ from typing import Any, TextIO
 import gymnasium as gym
 import numpy as np
 
+from .rendering import blank_snapshot, render_ansi, render_rgb
+
 
 PROTOCOL_VERSION = "1.0.0"
 MIN_NODE_MAJOR = 20
@@ -81,7 +83,7 @@ def resolve_node(node: str | os.PathLike[str] | None = None) -> str:
 
 
 class ExepertRunnerEnv(gym.Env[np.ndarray, int]):
-    metadata = {"render_modes": []}
+    metadata = {"render_modes": ["rgb_array", "ansi"], "render_fps": 60}
 
     def __init__(
         self,
@@ -91,8 +93,17 @@ class ExepertRunnerEnv(gym.Env[np.ndarray, int]):
         request_timeout: float = 10.0,
         node: str | os.PathLike[str] | None = None,
         trajectory_path: str | Path | None = None,
+        render_mode: str | None = None,
+        render_scale: int = 2,
     ) -> None:
         super().__init__()
+        if render_mode is not None and render_mode not in self.metadata["render_modes"]:
+            modes = ", ".join(repr(mode) for mode in self.metadata["render_modes"])
+            raise ValueError(f"render_mode must be None or one of {modes}, not {render_mode!r}.")
+        if isinstance(render_scale, bool) or not isinstance(render_scale, int) or not 1 <= render_scale <= 8:
+            raise ValueError("render_scale must be an integer from 1 to 8.")
+        self.render_mode = render_mode
+        self.render_scale = render_scale
         self.action_space = gym.spaces.Discrete(2)
         self.observation_space = gym.spaces.Box(
             low=-1.0,
@@ -232,6 +243,28 @@ class ExepertRunnerEnv(gym.Env[np.ndarray, int]):
         if terminated or truncated:
             self._finalize_trajectory(aborted=False)
         return self._observation(result), float(result["reward"]), terminated, truncated, self._info(result)
+
+    def render(self) -> np.ndarray | str | None:
+        """Draw the latest snapshot.
+
+        ``rgb_array`` gives a ``(180 * render_scale, 320 * render_scale, 3)`` uint8
+        frame; ``ansi`` gives 27 lines of text. Before the first reset both show
+        an empty world.
+        """
+        if self.render_mode is None:
+            gym.logger.warn(
+                "render() was called without a render mode. "
+                'Create the environment with render_mode="rgb_array" or render_mode="ansi".'
+            )
+            return None
+        result = self._last_result or {}
+        snapshot = result.get("snapshot")
+        if not isinstance(snapshot, dict):
+            snapshot = blank_snapshot()
+        collision = bool(result.get("terminated"))
+        if self.render_mode == "ansi":
+            return render_ansi(snapshot, collision=collision)
+        return render_rgb(snapshot, scale=self.render_scale, collision=collision)
 
     def _observation(self, result: dict[str, Any]) -> np.ndarray:
         observation = np.asarray(result.get("observation"), dtype=np.float32)
