@@ -1,0 +1,25 @@
+{
+  "name": "exepert-runner-runtime",
+  "version": "0.4.0-alpha.1",
+  "private": true,
+  "description": "Deterministic Runner kernel and stdio JSON-lines worker bundled into the exepert-runner wheel",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "check:bundle": "node build.mjs --check",
+    "conformance": "tsx scripts/conformance.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9",
+    "vitest": "^5.1.2"
+  }
+}

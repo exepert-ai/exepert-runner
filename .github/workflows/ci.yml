@@ -1,0 +1,132 @@
+# GitHub-hosted runners only. Never point a job of this public repository at a
+# self-hosted runner: pull requests from forks would run their code on it.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runtime:
+    name: Runtime on Node ${{ matrix.node }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["20", "22", "24"]
+    defaults:
+      run:
+        working-directory: runtime
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: runtime/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: The committed worker bundle matches the source
+        run: npm run check:bundle
+      - name: Conformance (bundled worker)
+        run: npm run conformance
+      - name: Conformance (source worker)
+        run: npm run conformance -- --source
+      - name: The wheel's licence is the repository licence
+        working-directory: .
+        run: cmp LICENSE python/LICENSE
+
+  python:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    needs: runtime
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+        python: ["3.11", "3.12", "3.13"]
+    defaults:
+      run:
+        working-directory: python
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+          cache-dependency-glob: python/uv.lock
+      - run: uv sync --locked --extra test
+      - run: uv run --locked --extra test pytest -q
+      - name: Build the wheel and sdist
+        run: uv build --out-dir dist
+      - name: The wheel works from a clean virtual environment
+        run: |
+          venv="$RUNNER_TEMP/wheel-venv"
+          uv venv "$venv"
+          wheel=$(ls dist/*.whl)
+          uv pip install --python "$venv" "$wheel"
+          py="$venv/bin/python"
+          [ -x "$py" ] || py="$venv/Scripts/python.exe"
+          cd "$RUNNER_TEMP"
+          "$py" -c '
+          import gymnasium as gym
+          import exepert_runner
+          env = gym.make(exepert_runner.ENV_ID, seed=42)
+          observation, info = env.reset(seed=42)
+          for _ in range(120):
+              observation, reward, terminated, truncated, info = env.step(0)
+              if terminated or truncated:
+                  break
+          env.close()
+          print(info["state_digest"], info["tick"])
+          '
+
+  dco:
+    name: DCO sign-off
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Every commit is signed off by its author
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          shopt -s nocasematch
+          missing=0
+          for commit in $(git rev-list --no-merges "${BASE_SHA}..${HEAD_SHA}"); do
+            email=$(git show -s --format=%ae "$commit")
+            signoffs=$(git show -s --format='%(trailers:key=Signed-off-by,valueonly)' "$commit")
+            if [[ -z "${signoffs//[[:space:]]/}" ]]; then
+              echo "::error::${commit} has no Signed-off-by line. Commit with 'git commit -s'."
+              missing=1
+            elif [[ "$signoffs" != *"<${email}>"* ]]; then
+              echo "::error::${commit} is not signed off by its author <${email}>."
+              missing=1
+            fi
+          done
+          exit "$missing"
