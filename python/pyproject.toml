@@ -29,7 +29,7 @@ dependencies = [
 
 [project.optional-dependencies]
 train = ["stable-baselines3>=2.6,<3"]
-test = ["pytest>=8,<9"]
+test = ["pytest>=8,<10"]
 
 [project.urls]
 Homepage = "https://github.com/exepert-ai/exepert-runner"
